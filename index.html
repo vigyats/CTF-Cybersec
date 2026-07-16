@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matrix's CTF — HuntDown CTF Platform</title>
+  <meta name="description" content="An educational Capture The Flag platform. Recover 10 Memory Shards, defeat NEXUS, and earn XP. Pure HTML/CSS/JS — no backend.">
+  <meta name="theme-color" content="#00ff41">
+  <!-- Open Graph -->
+  <meta property="og:title" content="Matrix's CTF — HuntDown">
+  <meta property="og:description" content="10 hacking challenges. XP system. Cyberpunk theme. Pure client-side.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/images/og-preview.png">
+  <!-- Favicon (inline SVG as data URI) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M3 7 L7 11 L3 15' stroke='%2300ff41' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M19 7 L15 11 L19 15' stroke='%2300ffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='9' y1='14' x2='13' y2='14' stroke='%23ff00ff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .story-box {
+      max-width: 600px;
+      background: rgba(0,255,255,0.04);
+      border: 1px solid rgba(0,255,255,0.15);
+      border-radius: 8px;
+      padding: 20px 28px;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      line-height: 1.9;
+      text-align: left;
+    }
+    .story-box span { color: var(--cyan); }
+    .terminal-hero { width: 100%; max-width: 600px; }
+    #hero-type { min-height: 1.4em; }
+
+    /* ── LOADING BOOT TERMINAL ── */
+    #boot-terminal { scrollbar-width: thin; scrollbar-color: var(--green-dark) #000; }
+
+    /* decrypt animation on logo chars */
+    .decrypt-char {
+      display: inline-block;
+      transition: color 0.1s;
+    }
+    .decrypt-char.scramble { color: var(--text-dim); }
+    .decrypt-char.done     { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  </style>
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+
+  <!-- ══════════ LOADING SCREEN ══════════ -->
+  <div id="loading-screen">
+    <!-- scrolling encrypted background -->
+    <div id="hack-stream"></div>
+
+    <!-- boot terminal -->
+    <div id="boot-terminal"></div>
+
+    <!-- logo + bar (shown after boot) -->
+    <div class="loading-logo" id="loading-logo" style="display:none"></div>
+    <div class="loading-bar-wrap" id="loading-bar-wrap" style="display:none">
+      <div class="loading-bar" id="loading-bar"></div>
+    </div>
+    <div class="loading-text" id="loading-text" style="display:none">INITIALIZING...</div>
+  </div>
+  <!-- ════════════════════════════════════ -->
+
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="index.html">
+        <!-- Hacker skull/terminal SVG logo -->
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- terminal bracket left -->
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- terminal bracket right -->
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- underscore cursor -->
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- top scan line -->
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <!-- bottom scan line -->
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="profile.html">Profile</a></li>
+        <li><a href="settings.html">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-title neon glitch" data-text="MATRIX'S CTF">MATRIX'S CTF</div>
+      <p class="hero-sub" id="hero-type"></p>
+
+      <div class="story-box">
+        <span>// MISSION BRIEFING</span><br><br>
+        A rogue AI called <span>NEXUS</span> has fragmented the world's digital archive.
+        Each challenge recovers one <span>Memory Shard</span>. Collect all 10 shards
+        to unlock the final AI confrontation and restore the archive.
+        <br><br>
+        <span>// STATUS:</span> NEXUS is active. Proceed with caution.
+      </div>
+
+      <div class="terminal-hero">
+        <div class="terminal" id="main-terminal">
+          <div class="terminal-header">
+            <div class="t-dot red"></div>
+            <div class="t-dot yellow"></div>
+            <div class="t-dot green"></div>
+            <span style="font-size:0.75rem;color:var(--text-dim);margin-left:8px">nexus@huntdown:~</span>
+            <span style="font-size:0.65rem;color:var(--text-dim);margin-left:auto">TAB to autocomplete</span>
+          </div>
+          <div class="terminal-output" style="max-height:260px;overflow-y:auto"></div>
+          <div class="terminal-input-row">
+            <span class="terminal-prompt">$&nbsp;</span>
+            <input class="terminal-input" type="text" placeholder="type 'help'" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-btns">
+        <a href="dashboard.html" class="btn">▶ START MISSION</a>
+        <a href="https://teammatrix.scit.edu" target="_blank" rel="noopener" class="btn btn-cyan">⬡ MATRIX WEBSITE ↗</a>
+      </div>
+
+      <p style="font-size:0.7rem;color:var(--text-dim);margin-top:8px">
+        10 challenges · Educational · No real exploitation · Pure JS
+      </p>
+    </section>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/matrix.js"></script>
+  <script src="js/terminal.js"></script>
+  <script>
+  // ══════════════════════════════════════════════
+  //  BOOT SEQUENCE — runs before initLoading()
+  // ══════════════════════════════════════════════
+  (function bootSequence() {
+    const bootEl   = document.getElementById('boot-terminal');
+    const stream   = document.getElementById('hack-stream');
+    const logoEl   = document.getElementById('loading-logo');
+    const barWrap  = document.getElementById('loading-bar-wrap');
+    const bar      = document.getElementById('loading-bar');
+    const loadTxt  = document.getElementById('loading-text');
+    const screen   = document.getElementById('loading-screen');
+
+    // ── scrolling encrypted background ──
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*<>{}[]|/\\=+-_';
+    function randStr(len) {
+      return Array.from({length:len}, () => CHARS[Math.random()*CHARS.length|0]).join('');
+    }
+    let streamContent = '';
+    for (let i = 0; i < 60; i++) streamContent += randStr(90) + '\n';
+    stream.textContent = streamContent;
+    const streamIv = setInterval(() => {
+      stream.textContent = Array.from({length:60}, () => randStr(90)).join('\n');
+    }, 80);
+
+    // ── boot lines: slow at first (like real Linux), then fast ──
+    // Each entry: text, css class, delay from start (ms)
+    // First ~8 lines are spaced 350-600ms apart (slow BIOS/kernel feel)
+    // Then lines accelerate to 80-120ms apart (services loading fast)
+    const BOOT_LINES = [
+      // --- SLOW PHASE: BIOS / early kernel (long gaps) ---
+      // --- SLOW PHASE: BIOS (very long gaps, feels real) ---
+      { text: 'HUNTDOWN BIOS v2.0  —  Press DEL to enter setup',          cls: 'bold', delay: 0    },
+      { text: 'Copyright (C) 2077 NexusCorp. All rights reserved.',        cls: 'dim',  delay: 500  },
+      { text: 'CPU: NexusCore i13 @ 13.37GHz  |  RAM: 1337MB  |  CACHE: 64MB', cls:'dim', delay:1000 },
+      { text: 'Detecting storage devices...',                               cls: 'dim',  delay: 1600 },
+      { text: '  /dev/sda  512GB  NexusDrive  [OK]',                       cls: 'dim',  delay: 2000 },
+      { text: '  /dev/sdb  256GB  ShadowDisk  [OK]',                       cls: 'dim',  delay: 2300 },
+      { text: 'Loading GRUB bootloader...',                                 cls: 'dim',  delay: 2900 },
+      { text: 'Decompressing kernel image... done.',                        cls: 'dim',  delay: 3500 },
+      { text: 'Linux HuntDown 6.6.6-NEXUS #1 SMP PREEMPT x86_64',          cls: 'cyan', delay: 4000 },
+      // --- MEDIUM PHASE: kernel init ---
+      { text: '[    0.000000] Initializing cgroup subsys cpuset',           cls: 'dim',  delay: 4300 },
+      { text: '[    0.000013] Linux version 6.6.6-nexus (gcc 13.37.0)',     cls: 'dim',  delay: 4450 },
+      { text: '[    0.000031] Command line: BOOT_IMAGE=/vmlinuz-nexus root=/dev/sda1', cls:'dim', delay:4580},
+      { text: '[    0.000112] BIOS-provided physical RAM map:',              cls: 'dim',  delay: 4700 },
+      { text: '[    0.183741] ACPI: IRQ0 used by override.',                 cls: 'dim',  delay: 4820 },
+      { text: '[    0.241882] PCI: Using configuration type 1 for base access', cls:'dim', delay:4930},
+      { text: '[    0.312004] clocksource: tsc-early: mask: 0xffffffffffffffff', cls:'dim', delay:5030},
+      { text: '[    0.401119] SCSI subsystem initialized',                   cls: 'dim',  delay: 5120 },
+      { text: '[    0.489231] NET: Registered PF_INET6 protocol family',    cls: 'dim',  delay: 5200 },
+      { text: '[    0.512774] audit: initializing netlink subsys (disabled)',cls: 'dim',  delay: 5280 },
+      { text: '[    0.601774] Loading module: nexus_crypto.ko',              cls: 'warn', delay: 5360 },
+      { text: '[    0.712009] Loading module: memory_frag.ko',               cls: 'warn', delay: 5440 },
+      { text: '[    0.798341] Loading module: shard_scatter.ko',             cls: 'warn', delay: 5510 },
+      { text: '[    0.823441] eth0: NIC Link is Up 1000 Mbps Full Duplex',   cls: 'dim',  delay: 5580 },
+      { text: '[    0.901002] EXT4-fs (/dev/sda1): mounted filesystem',      cls: 'dim',  delay: 5650 },
+      { text: '[    1.002341] Freeing unused kernel memory: 2048K',          cls: 'dim',  delay: 5720 },
+      { text: '[    1.113009] Write protecting the kernel read-only data',   cls: 'dim',  delay: 5790 },
+      // --- FAST PHASE: systemd services (rapid fire) ---
+      { text: '         Starting systemd-journald.service...',               cls: 'dim',  delay: 5860 },
+      { text: '[ OK ] Started Journal Service.',                             cls: 'cyan', delay: 5920 },
+      { text: '         Starting Load Kernel Modules...',                    cls: 'dim',  delay: 5970 },
+      { text: '[ OK ] Started udev Kernel Device Manager.',                  cls: 'cyan', delay: 6020 },
+      { text: '         Mounting /tmp...',                                   cls: 'dim',  delay: 6060 },
+      { text: '[ OK ] Mounted /tmp.',                                        cls: 'cyan', delay: 6100 },
+      { text: '         Starting Network Name Resolution...',                cls: 'dim',  delay: 6140 },
+      { text: '[ OK ] Reached target Local File Systems.',                   cls: 'cyan', delay: 6180 },
+      { text: '[ OK ] Started Network Time Synchronization.',                cls: 'cyan', delay: 6220 },
+      { text: '         Starting nexus_isolate.service...',                  cls: 'dim',  delay: 6260 },
+      { text: '[FAIL] nexus_isolate.service — NEXUS cannot be stopped!',     cls: 'red',  delay: 6310 },
+      { text: '[ OK ] Started OpenSSH server daemon.',                       cls: 'cyan', delay: 6360 },
+      { text: '         Starting firewall.service...',                       cls: 'dim',  delay: 6400 },
+      { text: '[WARN] firewall: 3 rules bypassed by nexus_daemon!',          cls: 'warn', delay: 6450 },
+      { text: '[WARN] nexus_daemon running with UID=0 (root)!',              cls: 'warn', delay: 6500 },
+      { text: '         Mounting /memory_shards...',                         cls: 'dim',  delay: 6540 },
+      { text: '[ OK ] Mounted /memory_shards (10 shards detected).',         cls: 'cyan', delay: 6590 },
+      { text: '[FAIL] shard_guard.service — encryption layer bypassed!',     cls: 'red',  delay: 6640 },
+      { text: '         Starting huntdown-ctf.service...',                   cls: 'dim',  delay: 6690 },
+      { text: '[ OK ] Started HuntDown CTF challenge engine.',               cls: 'cyan', delay: 6740 },
+      { text: '         Starting session-manager.service...',                cls: 'dim',  delay: 6780 },
+      { text: '[ OK ] Started session manager.',                             cls: 'cyan', delay: 6820 },
+      { text: '[ OK ] Reached target Multi-User System.',                    cls: 'cyan', delay: 6860 },
+      { text: '[ OK ] Reached target Graphical Interface.',                  cls: 'cyan', delay: 6900 },
+      { text: '',                                                             cls: 'dim',  delay: 6950 },
+      { text: 'HuntDown CTF v2.0  —  Welcome, hacker. NEXUS is waiting.',    cls: 'bold', delay: 7000 },
+    ];
+
+    // render boot lines one by one with per-line scramble reveal
+    BOOT_LINES.forEach(({ text, cls, delay }) => {
+      setTimeout(() => {
+        const span = document.createElement('span');
+        span.className = 'boot-line ' + cls;
+        if (!text) { bootEl.appendChild(document.createElement('br')); return; }
+        // fast scramble then snap to real text
+        let iter = 0, maxIter = 4;
+        const iv = setInterval(() => {
+          span.textContent = iter >= maxIter ? (clearInterval(iv), text) : randStr(text.length);
+          iter++;
+        }, 22);
+        bootEl.appendChild(span);
+        bootEl.appendChild(document.createElement('br'));
+        bootEl.scrollTop = bootEl.scrollHeight;
+      }, delay);
+    });
+
+    // ── after boot: decrypt logo + fast progress bar ──
+    const BOOT_END = 7300;
+    setTimeout(() => {
+      clearInterval(streamIv);
+      stream.style.opacity = '0.06';
+      bootEl.style.display = 'none';
+
+      logoEl.style.display = 'block';
+      barWrap.style.display = 'block';
+      loadTxt.style.display = 'block';
+
+      // decrypt logo char by char with noise
+      const TARGET = "MATRIX'S CTF";
+      logoEl.innerHTML = TARGET.split('').map(() =>
+        `<span class="decrypt-char scramble">${randStr(1)}</span>`
+      ).join('');
+      const chars = logoEl.querySelectorAll('.decrypt-char');
+      let revealed = 0;
+      const decryptIv = setInterval(() => {
+        chars.forEach(ch => { if (!ch.classList.contains('done')) ch.textContent = randStr(1); });
+        if (revealed < chars.length) {
+          chars[revealed].textContent = TARGET[revealed];
+          chars[revealed].classList.replace('scramble','done');
+          revealed++;
+        } else {
+          clearInterval(decryptIv);
+        }
+      }, 50);
+
+      // fast progress bar — blasts through stages quickly
+      const stages = [
+        { pct: 15,  label: 'DECRYPTING NEXUS CORE...',  wait: 180 },
+        { pct: 35,  label: 'LOADING MEMORY SHARDS...',  wait: 140 },
+        { pct: 55,  label: 'BYPASSING FIREWALL...',     wait: 120 },
+        { pct: 72,  label: 'INJECTING PAYLOAD...',      wait: 100 },
+        { pct: 88,  label: 'ESTABLISHING SESSION...',   wait: 90  },
+        { pct: 96,  label: 'PATCHING NEXUS CORE...',    wait: 80  },
+        { pct: 100, label: 'ACCESS GRANTED ✓',          wait: 60  },
+      ];
+      let si = 0;
+      function runStage() {
+        if (si >= stages.length) return;
+        const { pct, label, wait } = stages[si++];
+        bar.style.transition = `width ${wait * 0.9}ms linear`;
+        bar.style.width = pct + '%';
+        loadTxt.textContent = label;
+        if (pct === 100) {
+          setTimeout(() => {
+            screen.classList.add('hidden');
+            setTimeout(() => screen.remove(), 800);
+          }, 500);
+        } else {
+          setTimeout(runStage, wait);
+        }
+      }
+      setTimeout(runStage, 200);
+
+    }, BOOT_END);
+  })();
+
+  // ══════════════════════════════════════════════
+  //  PAGE INIT
+  // ══════════════════════════════════════════════
+  document.addEventListener('DOMContentLoaded', () => {
+    // override initLoading so app.js doesn't double-fire
+    window._loadingHandled = true;
+
+    Terminal.init('main-terminal');
+
+    const sub  = document.getElementById('hero-type');
+    const msgs = [
+      'Recover the Memory Shards. Defeat NEXUS.',
+      'An educational hacking challenge platform.',
+      'Pure HTML · CSS · JavaScript. No backend.',
+      'Type help in the terminal below.',
+    ];
+    let mi = 0;
+    function cycleMsg() {
+      typeText(sub, msgs[mi % msgs.length], 42, () => {
+        setTimeout(() => { mi++; cycleMsg(); }, 3000);
+      });
+    }
+    setTimeout(cycleMsg, 9000);
+  });
+  </script>
+</body>
+</html>

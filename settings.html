@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — HuntDown CTF</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="index.html">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="profile.html">Profile</a></li>
+        <li><a href="settings.html" class="active">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+
+    <div class="container" style="padding-top:40px;padding-bottom:60px;max-width:600px">
+      <div style="margin-bottom:32px">
+        <div style="font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">CONFIGURATION</div>
+        <h1 style="font-size:1.6rem;color:var(--green)">Settings</h1>
+      </div>
+
+      <div class="settings-section">
+        <h2>Audio</h2>
+        <div class="setting-row">
+          <span class="setting-label">Sound Effects</span>
+          <div class="toggle" id="toggle-sound"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Matrix Rain</span>
+          <div class="toggle" id="toggle-matrix"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h2>Display</h2>
+        <div class="setting-row">
+          <span class="setting-label">Scanlines Effect</span>
+          <div class="toggle" id="toggle-scanlines"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Glitch Animations</span>
+          <div class="toggle" id="toggle-glitch"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Custom Cursor</span>
+          <div class="toggle" id="toggle-cursor"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h2>Easter Eggs</h2>
+        <div class="setting-row">
+          <span class="setting-label">🌈 Rainbow Mode</span>
+          <button class="btn" id="rainbow-btn" style="padding:6px 16px;font-size:0.75rem">ACTIVATE</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">🐱 Hacker Cat Mode</span>
+          <button class="btn" id="cat-btn" style="padding:6px 16px;font-size:0.75rem">ACTIVATE</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">💻 Retro CRT Mode</span>
+          <button class="btn" id="crt-btn" style="padding:6px 16px;font-size:0.75rem">ACTIVATE</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h2>About</h2>
+        <div style="font-size:0.82rem;color:var(--text-dim);line-height:1.9">
+          <div>HuntDown CTF <span style="color:var(--green)">v1.0</span></div>
+          <div>Educational hacking challenge platform</div>
+          <div>Built with pure HTML · CSS · JavaScript</div>
+          <div style="margin-top:8px;color:var(--cyan)">No real systems. No real exploitation.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="js/app.js"></script>
+  <script src="js/matrix.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      function makeToggle(id, storeKey, defaultVal, onChange) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let val = Store.get(storeKey, defaultVal);
+        if (val) el.classList.add('on');
+        el.addEventListener('click', () => {
+          val = !val;
+          el.classList.toggle('on', val);
+          Store.set(storeKey, val);
+          Sound.play('click');
+          onChange && onChange(val);
+        });
+      }
+
+      makeToggle('toggle-sound', 'mute', false, v => { Sound.muted = v; });
+      makeToggle('toggle-matrix', 'matrix_on', true, v => {
+        const c = document.getElementById('matrix-canvas');
+        if (c) c.style.opacity = v ? '0.18' : '0';
+      });
+      makeToggle('toggle-scanlines', 'scanlines', true, v => {
+        document.body.style.setProperty('--scanline-opacity', v ? '0.08' : '0');
+      });
+      makeToggle('toggle-glitch', 'glitch_on', true, v => {
+        document.querySelectorAll('.glitch').forEach(el => {
+          el.style.animation = v ? '' : 'none';
+        });
+      });
+      makeToggle('toggle-cursor', 'custom_cursor', true, v => {
+        const c = document.getElementById('cursor');
+        if (c) c.style.display = v ? 'block' : 'none';
+        document.body.style.cursor = v ? 'none' : 'auto';
+      });
+
+      // Easter eggs
+      document.getElementById('rainbow-btn').addEventListener('click', () => {
+        let hue = 0;
+        const iv = setInterval(() => {
+          document.documentElement.style.filter = `hue-rotate(${hue}deg)`;
+          hue = (hue + 2) % 360;
+        }, 30);
+        toast('🌈 Rainbow Mode activated! Click again to stop.');
+        document.getElementById('rainbow-btn').textContent = 'STOP';
+        document.getElementById('rainbow-btn').onclick = () => {
+          clearInterval(iv);
+          document.documentElement.style.filter = '';
+          document.getElementById('rainbow-btn').textContent = 'ACTIVATE';
+          document.getElementById('rainbow-btn').onclick = null;
+        };
+      });
+
+      document.getElementById('cat-btn').addEventListener('click', () => {
+        toast('🐱 Hacker Cat says: meow.exe has been executed');
+        document.title = '🐱 meow.exe — BrainStorm CTF';
+        const cats = ['🐱','😺','😸','😹','😻','🙀','😿'];
+        let i = 0;
+        setInterval(() => { document.title = cats[i++ % cats.length] + ' BrainStorm CTF'; }, 500);
+      });
+
+      document.getElementById('crt-btn').addEventListener('click', () => {
+        document.body.style.filter = 'contrast(1.1) brightness(0.95)';
+        document.body.style.borderRadius = '20px';
+        document.body.style.boxShadow = 'inset 0 0 80px rgba(0,0,0,0.5)';
+        toast('💻 CRT Mode activated. Enjoy the retro vibes.');
+      });
+    });
+  </script>
+</body>
+</html>

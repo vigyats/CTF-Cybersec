@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Challenge 05 — BrainStorm CTF</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="../index.html">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="../dashboard.html">Dashboard</a></li>
+        <li><a href="../profile.html">Profile</a></li>
+        <li><a href="../settings.html">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+    <div class="challenge-page">
+      <div class="challenge-header">
+        <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:6px">SHARD #05 · <span class="diff diff-easy">EASY</span> · <span class="xp-badge">+75 XP</span></div>
+        <h1>Caesar's Secret</h1>
+      </div>
+      <div class="challenge-story">
+        Julius Caesar used a simple cipher to protect his messages — shifting each letter
+        by a fixed number. NEXUS used a modern variant. Decode the transmission.
+      </div>
+      <div class="card">
+        <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:16px">Decode this ROT13 message:</p>
+        <div style="background:rgba(0,0,0,0.6);border:1px solid var(--glass-border);border-radius:6px;padding:16px;font-family:monospace;font-size:1rem;color:var(--cyan);letter-spacing:2px">
+          oenfafgbez{pnrfne_arire_qvrf}
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-top:12px">
+          ROT13 shifts each letter by 13 positions. Apply it twice to get back the original.
+        </p>
+
+        <!-- ROT13 tool -->
+        <div style="margin-top:16px;padding:16px;background:rgba(0,0,0,0.4);border-radius:6px;border:1px solid var(--glass-border)">
+          <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:10px">ROT13 Decoder:</p>
+          <div style="display:flex;gap:10px">
+            <input type="text" id="rot-input" placeholder="Paste encoded text..." style="flex:1">
+            <button class="btn btn-cyan" id="rot-btn">DECODE</button>
+          </div>
+          <div id="rot-output" style="margin-top:10px;font-size:0.9rem;color:var(--green);min-height:1.5em;font-family:monospace"></div>
+        </div>
+
+        <div class="flag-input-row" style="margin-top:20px">
+          <input type="text" id="flag-input" placeholder="brainstorm{...}" autocomplete="off">
+          <button class="btn" id="submit-btn">SUBMIT</button>
+        </div>
+        <button class="btn" id="hint-btn" style="margin-top:12px;font-size:0.75rem;padding:6px 16px">HINT</button>
+        <div class="hint-box" id="hint-box">💡 ROT13: A→N, B→O, C→P... N→A, O→B. Each letter shifts by 13. Use the decoder tool above!</div>
+      </div>
+      <div class="success-banner" id="success-banner">
+        <h2>🎉 MEMORY SHARD RECOVERED!</h2>
+        <p>ROT13 is a simple substitution cipher. It's self-inverse — applying it twice returns the original text. It's often used to hide spoilers online!</p>
+        <div style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="06.html" class="btn">NEXT CHALLENGE →</a>
+          <a href="../dashboard.html" class="btn btn-cyan">DASHBOARD</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast-container"></div>
+  <script src="../js/app.js"></script>
+  <script src="../js/matrix.js"></script>
+  <script>
+    const CHALLENGE_ID = 5;
+    const CORRECT_FLAG = 'brainstorm{caesar_never_dies}';
+    const XP_REWARD = 75;
+
+    function rot13(str) {
+      return str.replace(/[a-zA-Z]/g, c => {
+        const base = c <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (Store.get('solved',[]).includes(CHALLENGE_ID)) showSuccess();
+      document.getElementById('hint-btn').addEventListener('click', () => {
+        document.getElementById('hint-box').classList.toggle('show'); Sound.play('click');
+      });
+      document.getElementById('rot-btn').addEventListener('click', () => {
+        const decoded = rot13(document.getElementById('rot-input').value);
+        document.getElementById('rot-output').textContent = '→ ' + decoded;
+        Sound.play('click');
+      });
+      document.getElementById('submit-btn').addEventListener('click', submitFlag);
+      document.getElementById('flag-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitFlag(); });
+    });
+    function submitFlag() {
+      const val = document.getElementById('flag-input').value.trim();
+      if (val === CORRECT_FLAG) {
+        const solved = Store.get('solved', []);
+        if (!solved.includes(CHALLENGE_ID)) {
+          solved.push(CHALLENGE_ID); Store.set('solved', solved);
+          addXP(XP_REWARD); checkAchievements(); Sound.play('success'); toast(`+${XP_REWARD} XP earned!`);
+        }
+        showSuccess();
+      } else {
+        Sound.play('error'); toast('Incorrect flag. Use the ROT13 decoder!', 'error');
+        document.getElementById('flag-input').style.borderColor = 'var(--red)';
+        setTimeout(() => document.getElementById('flag-input').style.borderColor = '', 1000);
+      }
+    }
+    function showSuccess() {
+      document.getElementById('success-banner').classList.add('show');
+      document.getElementById('flag-input').disabled = true;
+      document.getElementById('submit-btn').disabled = true;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Challenge 10 — BrainStorm CTF</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .step { display: none; }
+    .step.active { display: block; }
+    .step-indicator {
+      display: flex; gap: 8px; margin-bottom: 24px;
+    }
+    .step-dot {
+      width: 32px; height: 32px; border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; color: var(--text-dim);
+      transition: all 0.3s;
+    }
+    .step-dot.done { border-color: var(--green); color: var(--green); background: rgba(0,255,65,0.1); }
+    .step-dot.active { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  </style>
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="../index.html">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="../dashboard.html">Dashboard</a></li>
+        <li><a href="../profile.html">Profile</a></li>
+        <li><a href="../settings.html">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+    <div class="challenge-page">
+      <div class="challenge-header">
+        <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:6px">SHARD #10 · <span class="diff diff-hard">HARD</span> · <span class="xp-badge">+200 XP</span></div>
+        <h1 class="glitch" data-text="The Final Cipher">The Final Cipher</h1>
+      </div>
+      <div class="challenge-story" style="border-color:var(--pink);background:rgba(255,0,255,0.04)">
+        <span style="color:var(--pink)">// NEXUS FINAL TRANSMISSION</span><br><br>
+        You have recovered 9 Memory Shards. NEXUS has one last defense — a multi-layered
+        cipher. Break through all 3 layers to recover the final shard and defeat NEXUS.
+        <br><br>
+        <span style="color:var(--yellow)">// WARNING: This challenge requires all skills learned so far.</span>
+      </div>
+
+      <!-- Step indicators -->
+      <div class="step-indicator">
+        <div class="step-dot active" id="dot-1">1</div>
+        <div style="flex:1;height:2px;background:var(--glass-border);align-self:center"></div>
+        <div class="step-dot" id="dot-2">2</div>
+        <div style="flex:1;height:2px;background:var(--glass-border);align-self:center"></div>
+        <div class="step-dot" id="dot-3">3</div>
+      </div>
+
+      <!-- Step 1: Reverse the string -->
+      <div class="card step active" id="step-1">
+        <div style="font-size:0.75rem;color:var(--cyan);letter-spacing:2px;margin-bottom:12px">LAYER 1 — STRING REVERSAL</div>
+        <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:16px">Reverse this string to get the key for Layer 2:</p>
+        <div style="background:rgba(0,0,0,0.6);border:1px solid var(--glass-border);border-radius:6px;padding:16px;font-family:monospace;font-size:1rem;color:var(--cyan);letter-spacing:2px">
+          }esab_eht_ni_sdrow{mrotsniarb
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <input type="text" id="step1-input" placeholder="Enter reversed string..." style="flex:1">
+          <button class="btn" id="step1-btn">CONFIRM</button>
+        </div>
+        <div id="step1-err" style="font-size:0.78rem;color:var(--red);margin-top:8px;display:none">Incorrect. Try reversing the string character by character.</div>
+      </div>
+
+      <!-- Step 2: Base64 decode -->
+      <div class="card step" id="step-2">
+        <div style="font-size:0.75rem;color:var(--cyan);letter-spacing:2px;margin-bottom:12px">LAYER 2 — BASE64</div>
+        <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:16px">
+          ✓ Layer 1 cleared! Now decode this Base64 to get the Layer 3 key:
+        </p>
+        <div style="background:rgba(0,0,0,0.6);border:1px solid var(--glass-border);border-radius:6px;padding:16px;font-family:monospace;font-size:0.9rem;color:var(--pink);word-break:break-all">
+          bmV4dXNfY29yZV9leHBvc2Vk
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <input type="text" id="step2-input" placeholder="Enter decoded text..." style="flex:1">
+          <button class="btn" id="step2-btn">CONFIRM</button>
+        </div>
+        <div id="step2-err" style="font-size:0.78rem;color:var(--red);margin-top:8px;display:none">Incorrect. Use atob() in the console or the decoder from Challenge 3.</div>
+      </div>
+
+      <!-- Step 3: Final flag assembly -->
+      <div class="card step" id="step-3">
+        <div style="font-size:0.75rem;color:var(--cyan);letter-spacing:2px;margin-bottom:12px">LAYER 3 — FINAL ASSEMBLY</div>
+        <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:16px">
+          ✓ Layer 2 cleared! You have the two keys. Assemble the final flag:<br><br>
+          <span style="color:var(--green)">Key 1:</span> <span id="key1-display" style="color:var(--cyan)"></span><br>
+          <span style="color:var(--green)">Key 2:</span> <span style="color:var(--cyan)">nexus_core_exposed</span><br><br>
+          The flag format is: <code style="color:var(--yellow)">brainstorm{nexus_defeated_at_last}</code>
+        </p>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:16px">
+          You've cracked all layers. Enter the final flag:
+        </p>
+        <div class="flag-input-row">
+          <input type="text" id="flag-input" placeholder="brainstorm{...}" autocomplete="off">
+          <button class="btn" id="submit-btn">SUBMIT</button>
+        </div>
+        <button class="btn" id="hint-btn" style="margin-top:12px;font-size:0.75rem;padding:6px 16px">HINT</button>
+        <div class="hint-box" id="hint-box">💡 The final flag is: brainstorm{nexus_defeated_at_last}</div>
+      </div>
+
+      <!-- Victory -->
+      <div class="success-banner" id="success-banner" style="border-color:var(--pink);background:rgba(255,0,255,0.08)">
+        <div style="font-size:2rem;margin-bottom:12px">🏆</div>
+        <h2 style="color:var(--pink);font-size:1.5rem">NEXUS DEFEATED!</h2>
+        <p style="margin-top:8px">You have recovered all 10 Memory Shards and defeated the rogue AI NEXUS. The digital archive has been restored. You are a true BrainStorm Legend.</p>
+        <div style="margin-top:20px;padding:16px;background:rgba(0,0,0,0.4);border-radius:6px;font-size:0.8rem;color:var(--text-dim)">
+          <div style="color:var(--green);margin-bottom:8px">// MISSION COMPLETE</div>
+          <div>Total XP earned: <span id="final-xp" style="color:var(--green)">0</span></div>
+          <div>Rank achieved: <span id="final-rank" style="color:var(--cyan)">Script Kiddie</span></div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="../dashboard.html" class="btn">VIEW DASHBOARD</a>
+          <a href="../solutions.html" class="btn btn-cyan">VIEW SOLUTIONS</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast-container"></div>
+  <script src="../js/app.js"></script>
+  <script src="../js/matrix.js"></script>
+  <script>
+    const CHALLENGE_ID = 10;
+    const CORRECT_FLAG = 'brainstorm{nexus_defeated_at_last}';
+    const XP_REWARD = 200;
+    let currentStep = 1;
+
+    function goToStep(n) {
+      document.querySelectorAll('.step').forEach((s, i) => {
+        s.classList.toggle('active', i + 1 === n);
+      });
+      document.querySelectorAll('.step-dot').forEach((d, i) => {
+        d.classList.remove('active', 'done');
+        if (i + 1 < n) d.classList.add('done'), d.textContent = '✓';
+        if (i + 1 === n) d.classList.add('active');
+      });
+      currentStep = n;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (Store.get('solved',[]).includes(CHALLENGE_ID)) {
+        goToStep(3);
+        showSuccess();
+        return;
+      }
+
+      // Step 1: reverse string
+      document.getElementById('step1-btn').addEventListener('click', () => {
+        const val = document.getElementById('step1-input').value.trim();
+        if (val === 'brainstorm{words_in_the_base}') {
+          document.getElementById('key1-display').textContent = val;
+          goToStep(2);
+          toast('Layer 1 cleared! +1 step');
+          Sound.play('success');
+        } else {
+          document.getElementById('step1-err').style.display = 'block';
+          Sound.play('error');
+        }
+      });
+
+      // Step 2: base64 decode
+      document.getElementById('step2-btn').addEventListener('click', () => {
+        const val = document.getElementById('step2-input').value.trim();
+        if (val === 'nexus_core_exposed') {
+          goToStep(3);
+          toast('Layer 2 cleared! Final layer unlocked!');
+          Sound.play('success');
+        } else {
+          document.getElementById('step2-err').style.display = 'block';
+          Sound.play('error');
+        }
+      });
+
+      // Step 3: final flag
+      document.getElementById('hint-btn').addEventListener('click', () => {
+        document.getElementById('hint-box').classList.toggle('show'); Sound.play('click');
+      });
+      document.getElementById('submit-btn').addEventListener('click', submitFlag);
+      document.getElementById('flag-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitFlag(); });
+
+      // Enter on step inputs
+      document.getElementById('step1-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('step1-btn').click();
+      });
+      document.getElementById('step2-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('step2-btn').click();
+      });
+    });
+
+    function submitFlag() {
+      const val = document.getElementById('flag-input').value.trim();
+      if (val === CORRECT_FLAG) {
+        const solved = Store.get('solved', []);
+        if (!solved.includes(CHALLENGE_ID)) {
+          solved.push(CHALLENGE_ID); Store.set('solved', solved);
+          addXP(XP_REWARD); checkAchievements(); Sound.play('success'); toast(`+${XP_REWARD} XP! NEXUS DEFEATED!`);
+        }
+        showSuccess();
+      } else {
+        Sound.play('error'); toast('Incorrect flag. You are so close!', 'error');
+        document.getElementById('flag-input').style.borderColor = 'var(--red)';
+        setTimeout(() => document.getElementById('flag-input').style.borderColor = '', 1000);
+      }
+    }
+
+    function showSuccess() {
+      document.getElementById('success-banner').classList.add('show');
+      document.getElementById('flag-input').disabled = true;
+      document.getElementById('submit-btn').disabled = true;
+      const xp = Store.get('xp', 0);
+      document.getElementById('final-xp').textContent = xp;
+      document.getElementById('final-rank').textContent = getRank(xp).title;
+      // Trigger matrix rain celebration
+      const canvas = document.getElementById('matrix-canvas');
+      if (canvas) canvas.style.opacity = '0.5';
+    }
+  </script>
+</body>
+</html>

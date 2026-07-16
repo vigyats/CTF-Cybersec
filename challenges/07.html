@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Challenge 07 — BrainStorm CTF</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="../index.html">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="../dashboard.html">Dashboard</a></li>
+        <li><a href="../profile.html">Profile</a></li>
+        <li><a href="../settings.html">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+    <div class="challenge-page">
+      <div class="challenge-header">
+        <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:6px">SHARD #07 · <span class="diff diff-medium">MEDIUM</span> · <span class="xp-badge">+100 XP</span></div>
+        <h1>Hex Maze</h1>
+      </div>
+      <div class="challenge-story">
+        Hexadecimal is the hacker's native tongue. Memory addresses, color codes, and
+        encoded data all speak in hex. Decode NEXUS's hex transmission.
+      </div>
+      <div class="card">
+        <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:16px">Convert this hex string to ASCII:</p>
+        <div style="background:rgba(0,0,0,0.6);border:1px solid var(--glass-border);border-radius:6px;padding:16px;font-family:monospace;font-size:0.9rem;color:var(--pink);letter-spacing:3px;word-break:break-all">
+          62 72 61 69 6e 73 74 6f 72 6d 7b 68 65 78 5f 69 73 5f 62 65 61 75 74 69 66 75 6c 7d
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-top:12px">
+          Each hex pair = 1 ASCII character. 62 = 'b', 72 = 'r', etc.
+        </p>
+
+        <div style="margin-top:16px;padding:16px;background:rgba(0,0,0,0.4);border-radius:6px;border:1px solid var(--glass-border)">
+          <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:10px">Hex → Text Decoder:</p>
+          <div style="display:flex;gap:10px">
+            <input type="text" id="hex-input" placeholder="Paste hex (space-separated)..." style="flex:1">
+            <button class="btn btn-cyan" id="hex-btn">DECODE</button>
+          </div>
+          <div id="hex-output" style="margin-top:10px;font-size:0.9rem;color:var(--green);min-height:1.5em;font-family:monospace"></div>
+        </div>
+
+        <div class="flag-input-row" style="margin-top:20px">
+          <input type="text" id="flag-input" placeholder="brainstorm{...}" autocomplete="off">
+          <button class="btn" id="submit-btn">SUBMIT</button>
+        </div>
+        <button class="btn" id="hint-btn" style="margin-top:12px;font-size:0.75rem;padding:6px 16px">HINT</button>
+        <div class="hint-box" id="hint-box">💡 In JavaScript: <code>parseInt("62", 16)</code> → 98 → <code>String.fromCharCode(98)</code> → 'b'. Or use the decoder above!</div>
+      </div>
+      <div class="success-banner" id="success-banner">
+        <h2>🎉 MEMORY SHARD RECOVERED!</h2>
+        <p>Hexadecimal (base-16) is used everywhere in computing — from memory addresses to color codes (#FF0000) to file signatures. Mastering hex is essential for any hacker!</p>
+        <div style="margin-top:16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="08.html" class="btn">NEXT CHALLENGE →</a>
+          <a href="../dashboard.html" class="btn btn-cyan">DASHBOARD</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast-container"></div>
+  <script src="../js/app.js"></script>
+  <script src="../js/matrix.js"></script>
+  <script>
+    const CHALLENGE_ID = 7;
+    const CORRECT_FLAG = 'brainstorm{hex_is_beautiful}';
+    const XP_REWARD = 100;
+    document.addEventListener('DOMContentLoaded', () => {
+      if (Store.get('solved',[]).includes(CHALLENGE_ID)) showSuccess();
+      document.getElementById('hint-btn').addEventListener('click', () => {
+        document.getElementById('hint-box').classList.toggle('show'); Sound.play('click');
+      });
+      document.getElementById('hex-btn').addEventListener('click', () => {
+        try {
+          const pairs = document.getElementById('hex-input').value.trim().split(/\s+/);
+          const text = pairs.map(h => String.fromCharCode(parseInt(h, 16))).join('');
+          document.getElementById('hex-output').textContent = '→ ' + text;
+          Sound.play('click');
+        } catch {
+          document.getElementById('hex-output').textContent = 'Invalid hex input';
+          document.getElementById('hex-output').style.color = 'var(--red)';
+        }
+      });
+      document.getElementById('submit-btn').addEventListener('click', submitFlag);
+      document.getElementById('flag-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitFlag(); });
+    });
+    function submitFlag() {
+      const val = document.getElementById('flag-input').value.trim();
+      if (val === CORRECT_FLAG) {
+        const solved = Store.get('solved', []);
+        if (!solved.includes(CHALLENGE_ID)) {
+          solved.push(CHALLENGE_ID); Store.set('solved', solved);
+          addXP(XP_REWARD); checkAchievements(); Sound.play('success'); toast(`+${XP_REWARD} XP earned!`);
+        }
+        showSuccess();
+      } else {
+        Sound.play('error'); toast('Incorrect flag. Decode the hex!', 'error');
+        document.getElementById('flag-input').style.borderColor = 'var(--red)';
+        setTimeout(() => document.getElementById('flag-input').style.borderColor = '', 1000);
+      }
+    }
+    function showSuccess() {
+      document.getElementById('success-banner').classList.add('show');
+      document.getElementById('flag-input').disabled = true;
+      document.getElementById('submit-btn').disabled = true;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — HuntDown CTF</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="cursor"></div>
+  <canvas id="matrix-canvas"></canvas>
+
+  <div class="page">
+    <nav>
+      <a class="nav-logo" href="index.html">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 7 L7 11 L3 15" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19 7 L15 11 L19 15" stroke="#00ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="14" x2="13" y2="14" stroke="#ff00ff" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="1" y1="3" x2="21" y2="3" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+            <line x1="1" y1="19" x2="21" y2="19" stroke="#00ff41" stroke-width="0.6" opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main">HUNTDOWN</span>
+          <span class="logo-sub">// CTF PLATFORM</span>
+        </div>
+      </a>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="dashboard.html" class="active">Dashboard</a></li>
+        <li><a href="profile.html">Profile</a></li>
+        <li><a href="settings.html">Settings</a></li>
+      </ul>
+      <button class="nav-hamburger" id="nav-hamburger" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+
+    <div class="container" style="padding-top:32px;padding-bottom:60px">
+
+      <!-- Header -->
+      <div style="margin-bottom:28px">
+        <div style="font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">MISSION CONTROL</div>
+        <h1 style="font-size:1.6rem;color:var(--green)">Welcome back, <span id="dash-username">Hacker</span></h1>
+        <div style="font-size:0.8rem;color:var(--cyan);margin-top:4px" id="dash-rank">Script Kiddie</div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-xp">0</div>
+          <div class="stat-label">TOTAL XP</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-solved">0/10</div>
+          <div class="stat-label">SOLVED</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-ach">0</div>
+          <div class="stat-label">ACHIEVEMENTS</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-time">0h</div>
+          <div class="stat-label">TIME PLAYED</div>
+        </div>
+      </div>
+
+      <!-- XP Progress -->
+      <div class="card" style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:0.8rem;color:var(--text-dim)">XP PROGRESS TO NEXT RANK</span>
+          <span style="font-size:0.8rem;color:var(--green)" id="xp-next-label">0 / 100</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="xp-progress-bar" style="width:0%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.72rem;color:var(--text-dim)">
+          <span id="rank-current">Script Kiddie</span>
+          <span id="rank-next">Explorer</span>
+        </div>
+      </div>
+
+      <!-- Daily Challenge Banner -->
+      <div class="card" style="margin-bottom:24px;border-color:rgba(0,255,255,0.3);background:rgba(0,255,255,0.04)">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span style="font-size:1.5rem">⚡</span>
+          <div>
+            <div style="font-size:0.75rem;color:var(--cyan);letter-spacing:2px">DAILY CHALLENGE</div>
+            <div style="font-size:0.95rem;color:var(--text)" id="daily-title">Loading...</div>
+          </div>
+          <a id="daily-link" href="#" class="btn btn-cyan" style="margin-left:auto">ATTEMPT</a>
+        </div>
+      </div>
+
+      <!-- Challenges -->
+      <div style="margin-bottom:16px">
+        <div style="font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">MEMORY SHARDS</div>
+        <h2 style="font-size:1.1rem;color:var(--text)">Active Challenges</h2>
+      </div>
+
+      <div class="challenge-grid" id="challenge-grid"></div>
+
+      <!-- Achievements -->
+      <div style="margin-top:40px;margin-bottom:16px">
+        <div style="font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">UNLOCKED</div>
+        <h2 style="font-size:1.1rem;color:var(--text)">Achievements</h2>
+      </div>
+      <div class="achievement-grid" id="ach-grid"></div>
+
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/app.js"></script>
+  <script src="js/matrix.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const solved = Store.get('solved', []);
+      const xp = Store.get('xp', 0);
+      const rank = getRank(xp);
+      const username = Store.get('username', 'Hacker');
+      const achs = Store.get('achievements', []);
+      const startTime = Store.get('startTime', Date.now());
+      const hoursPlayed = Math.floor((Date.now() - startTime) / 3600000);
+
+      document.getElementById('dash-username').textContent = username;
+      document.getElementById('dash-rank').textContent = rank.title;
+      document.getElementById('stat-xp').textContent = xp;
+      document.getElementById('stat-solved').textContent = `${solved.length}/10`;
+      document.getElementById('stat-ach').textContent = achs.length;
+      document.getElementById('stat-time').textContent = hoursPlayed + 'h';
+
+      // XP bar
+      const nextRankIdx = RANKS.findIndex(r => r.title === rank.title) + 1;
+      const nextRank = RANKS[nextRankIdx];
+      if (nextRank) {
+        const pct = ((xp - rank.min) / (nextRank.min - rank.min)) * 100;
+        document.getElementById('xp-progress-bar').style.width = Math.min(pct, 100) + '%';
+        document.getElementById('xp-next-label').textContent = `${xp} / ${nextRank.min}`;
+        document.getElementById('rank-current').textContent = rank.title;
+        document.getElementById('rank-next').textContent = nextRank.title;
+      } else {
+        document.getElementById('xp-progress-bar').style.width = '100%';
+        document.getElementById('xp-next-label').textContent = 'MAX RANK';
+      }
+
+      // Daily challenge (deterministic by day)
+      const dayIdx = (Math.floor(Date.now() / 86400000)) % CHALLENGES.length;
+      const daily = CHALLENGES[dayIdx];
+      document.getElementById('daily-title').textContent = daily.title;
+      document.getElementById('daily-link').href = `challenges/${String(daily.id).padStart(2,'0')}.html`;
+
+      // Challenge grid
+      const grid = document.getElementById('challenge-grid');
+      CHALLENGES.forEach(ch => {
+        const isSolved = solved.includes(ch.id);
+        const card = document.createElement('div');
+        card.className = `challenge-card ${isSolved ? 'solved' : ''}`;
+        card.innerHTML = `
+          <div class="challenge-num">SHARD #${String(ch.id).padStart(2,'0')}</div>
+          <div class="challenge-title">${ch.title}</div>
+          <div class="challenge-desc">${ch.desc}</div>
+          <div class="challenge-meta">
+            <span class="diff diff-${ch.diff}">${ch.diff.toUpperCase()}</span>
+            <span class="xp-badge">+${ch.xp} XP</span>
+          </div>
+        `;
+        if (!isSolved) {
+          card.addEventListener('click', () => {
+            window.location.href = `challenges/${String(ch.id).padStart(2,'0')}.html`;
+          });
+        }
+        grid.appendChild(card);
+      });
+
+      // Achievements
+      const achGrid = document.getElementById('ach-grid');
+      ACHIEVEMENTS.forEach(a => {
+        const unlocked = achs.includes(a.id);
+        const el = document.createElement('div');
+        el.className = `ach-card ${unlocked ? 'unlocked' : ''}`;
+        el.innerHTML = `<div class="ach-icon">${unlocked ? a.icon : '🔒'}</div>
+          <div><div class="ach-name">${a.name}</div>
+          <div style="font-size:0.7rem;color:var(--text-dim);margin-top:2px">${a.desc}</div></div>`;
+        achGrid.appendChild(el);
+      });
+    });
+  </script>
+</body>
+</html>
